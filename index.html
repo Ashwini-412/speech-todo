@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice To-Do App</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --text-color: #f8fafc;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --primary-color: #3b82f6;
+            --primary-hover: #2563eb;
+            --danger: #ef4444;
+            --mic-active: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            margin-bottom: 1rem;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .mic-button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 9999px;
+            padding: 1rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .mic-button:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+        
+        .mic-button:active {
+            transform: translateY(0);
+        }
+
+        .mic-button.listening {
+            background-color: var(--mic-active);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 15px rgba(239, 68, 68, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        .status-message {
+            font-size: 0.875rem;
+            min-height: 1.5rem;
+            color: #cbd5e1;
+            transition: color 0.3s;
+        }
+
+        .status-message.error {
+            color: var(--danger);
+        }
+
+        .task-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        /* Custom Scrollbar */
+        .task-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .task-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .task-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+
+        .task-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            padding: 1rem;
+            border-radius: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-align: left;
+            transition: all 0.3s ease;
+            animation: slideIn 0.3s ease-out forwards;
+            word-break: break-word;
+        }
+
+        .task-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(4px);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .task-text {
+            flex-grow: 1;
+            margin-right: 1rem;
+            line-height: 1.4;
+        }
+
+        .delete-btn {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 0.5rem;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .delete-btn:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        .empty-state {
+            color: #64748b;
+            font-style: italic;
+            padding: 2rem 0;
+        }
+
+        /* Completed task styling */
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            opacity: 0.45;
+        }
+
+        .task-item.completed {
+            border-color: rgba(255, 255, 255, 0.05);
+        }
+        
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Voice To-Do App</h1>
+            <p class="subtitle">Click the mic and speak to add tasks</p>
+        </header>
+
+        <div class="controls">
+            <button id="micBtn" class="mic-button">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    <line x1="12" y1="19" x2="12" y2="23"></line>
+                    <line x1="8" y1="23" x2="16" y2="23"></line>
+                </svg>
+                <span id="micBtnText">Start Listening</span>
+            </button>
+        </div>
+
+        <div id="statusMsg" class="status-message">Ready</div>
+
+        <ul id="taskList" class="task-list">
+            <!-- Tasks will be injected here -->
+        </ul>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM Elements
+            const micBtn = document.getElementById('micBtn');
+            const micBtnText = document.getElementById('micBtnText');
+            const statusMsg = document.getElementById('statusMsg');
+            const taskList = document.getElementById('taskList');
+
+            // State
+            let tasks = JSON.parse(localStorage.getItem('voiceTasks')) || [];
+            let isListening = false;  // true while the user wants the mic on
+            let isStopping = false;   // true only during a deliberate user stop
+
+            // Speech Recognition Setup
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (!SpeechRecognition) {
+                statusMsg.textContent = "Your browser does not support Speech Recognition. Please use Chrome.";
+                statusMsg.classList.add('error');
+                micBtn.disabled = true;
+                micBtn.style.opacity = '0.5';
+                micBtn.style.cursor = 'not-allowed';
+                renderTasks();
+                return;
+            }
+
+            const recognition = new SpeechRecognition();
+            // continuous = true keeps the session alive across multiple utterances.
+            // On browsers that still stop internally (e.g. after silence), onend
+            // will auto-restart as long as isListening is true.
+            recognition.continuous = true;
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            // Render Tasks on initial load
+            renderTasks();
+
+            // Toggle Listening State — one click to start, one click to stop.
+            micBtn.addEventListener('click', () => {
+                if (isListening) {
+                    isStopping = true;   // signal onend NOT to auto-restart
+                    recognition.stop();
+                } else {
+                    startListening();
+                }
+            });
+
+            function startListening() {
+                try {
+                    isStopping = false;
+                    recognition.start();
+                    setStatus('Listening... Say "todo" + your command', false);
+                    micBtn.classList.add('listening');
+                    micBtnText.textContent = "Stop Listening";
+                    isListening = true;
+                } catch (error) {
+                    // InvalidStateError means recognition is already running — safe to ignore.
+                    if (error.name !== 'InvalidStateError') {
+                        console.error('Speech recognition start error:', error);
+                        showError('Could not start microphone.');
+                    }
+                }
+            }
+
+            function stopListening() {
+                micBtn.classList.remove('listening');
+                micBtnText.textContent = "Start Listening";
+                isListening = false;
+                isStopping = false;
+                setStatus('Ready');
+            }
+
+            // ─── Speech Recognition Event Handlers ───────────────────────────────
+
+            recognition.onstart = () => {
+                // Handled by startListening()
+            };
+
+            recognition.onresult = (event) => {
+                // Tracking current session results to avoid duplicates
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        const rawTranscript = event.results[i][0].transcript.trim();
+                        console.log('[Voice] Raw:', rawTranscript);
+
+                        // ── Wake Word Normalization ────────────────────────────────
+                        // Normalize "to do", "to-do", "todo" into "todo"
+                        let normalized = rawTranscript.toLowerCase()
+                            .replace(/\bto[-\s]do\b/g, 'todo');
+                        
+                        console.log('[Voice] Normalized:', normalized);
+
+                        const wakeIndex = normalized.indexOf('todo');
+                        if (wakeIndex === -1) {
+                            console.log('[Voice] No wake word — ignoring segment');
+                            continue;
+                        }
+
+                        // Extract command portion after "todo"
+                        const commandPhrase = normalized.substring(wakeIndex + 4)
+                            .replace(/^[\s,.:]+/, '')
+                            .trim();
+
+                        if (!commandPhrase) {
+                            setStatus('Heard "todo" — tell me what to do...', false, 4000);
+                            continue;
+                        }
+
+                        console.log('[Voice] Executing intent:', commandPhrase);
+                        processCommand(commandPhrase);
+                    }
+                }
+            };
+
+            // onspeechend is NOT used in continuous mode — removing it prevents
+            // Chrome from stopping the session prematurely on brief silences.
+
+            recognition.onend = () => {
+                // If the user deliberately clicked Stop, finalize the UI.
+                if (isStopping || !isListening) {
+                    stopListening();
+                    return;
+                }
+                // Otherwise auto-restart to maintain continuous listening.
+                // Small delay avoids a tight loop if the browser keeps rejecting starts.
+                setTimeout(() => {
+                    if (isListening && !isStopping) {
+                        startListening();
+                    }
+                }, 300);
+            };
+
+            recognition.onerror = (event) => {
+                console.warn('Speech recognition error:', event.error);
+
+                // ── Non-fatal errors: let onend handle the auto-restart ────────────
+                // 'no-speech'  → silence timeout; normal in continuous mode.
+                // 'aborted'    → recognition was stopped programmatically; safe.
+                const nonFatal = ['no-speech', 'aborted'];
+                if (nonFatal.includes(event.error)) {
+                    return; // onend will fire next and restart if needed
+                }
+
+                // ── Fatal errors: stop everything and inform the user ─────────────
+                isStopping = true; // prevent onend from auto-restarting
+                stopListening();
+
+                let errorMsg = 'An error occurred with speech recognition.';
+                if (event.error === 'not-allowed') {
+                    errorMsg = 'Microphone access denied. Please allow permissions.';
+                } else if (event.error === 'network') {
+                    errorMsg = 'Network error — please check your connection.';
+                } else if (event.error === 'service-not-allowed') {
+                    errorMsg = 'Speech service not allowed. Try a different browser.';
+                }
+
+                showError(errorMsg);
+            };
+
+            function showError(msg) {
+                statusMsg.textContent = msg;
+                statusMsg.classList.add('error');
+                setTimeout(() => {
+                    if (!isListening) {
+                        statusMsg.textContent = "Ready";
+                        statusMsg.classList.remove('error');
+                    }
+                }, 5000);
+            }
+
+            // ─── Process Voice Command ───────────────────────────────────────────
+            // Flexible, robust intent detection.
+            function processCommand(text) {
+                const cmd = text.toLowerCase().trim();
+                console.log('[Command] Analyzing intent for:', cmd);
+
+                // Intent 1: Delete/Remove
+                if (cmd.startsWith('delete ') || cmd.startsWith('remove ')) {
+                    const taskToFind = cmd.replace(/^(delete|remove)\s+/, '').trim();
+                    const result = deleteTaskByText(taskToFind);
+                    result 
+                        ? setStatus(`Deleted: "${result}"`, false, 3000)
+                        : showError(`Couldn't find task: "${taskToFind}"`);
+                    return;
+                }
+
+                // Intent 2: Mark Completed
+                if (cmd.includes('completed') || cmd.includes('complete') || cmd.includes('done')) {
+                    const taskToFind = cmd
+                        .replace(/\b(completed|complete|done)\b/g, '')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                    
+                    if (taskToFind) {
+                        const result = markCompleted(taskToFind);
+                        result 
+                            ? setStatus(`Completed: "${result}"`, false, 3000)
+                            : showError(`Couldn't find task: "${taskToFind}"`);
+                        return;
+                    }
+                }
+
+                // Intent 3: Explicit Add
+                if (cmd.startsWith('add ')) {
+                    const taskText = cmd.replace(/^add\s+/, '').trim();
+                    if (taskText) {
+                        addTask(taskText);
+                        setStatus(`Added: "${taskText}"`, false, 3000);
+                        return;
+                    }
+                }
+
+                // Fallback: Add as new task
+                if (cmd) {
+                    addTask(cmd);
+                    setStatus(`Added: "${cmd}"`, false, 3000);
+                }
+            }
+
+            // Helper: set a status message, optionally with auto-clear
+            function setStatus(msg, isError = false, clearAfterMs = 0) {
+                statusMsg.textContent = msg;
+                if (isError) {
+                    statusMsg.classList.add('error');
+                } else {
+                    statusMsg.classList.remove('error');
+                }
+                if (clearAfterMs > 0) {
+                    setTimeout(() => {
+                        if (statusMsg.textContent === msg) {
+                            statusMsg.textContent = 'Ready';
+                            statusMsg.classList.remove('error');
+                        }
+                    }, clearAfterMs);
+                }
+            }
+
+            // ─── Add Task ────────────────────────────────────────────────────────
+            function addTask(text) {
+                // Capitalize first letter
+                const formattedText = text.charAt(0).toUpperCase() + text.slice(1);
+                const newTask = {
+                    id: Date.now().toString(),
+                    text: formattedText,
+                    completed: false  // track completion state
+                };
+                tasks.unshift(newTask); // Add to top
+                saveTasks();
+                renderTasks();
+            }
+
+            // ─── Mark Task Completed (by voice / text matching) ──────────────────
+            // Bidirectional partial match: task contains input OR input contains task.
+            function markCompleted(searchText) {
+                const lower = searchText.toLowerCase().trim();
+                console.log('[markCompleted] Looking for:', lower);
+                const match = tasks.find(t => {
+                    const taskLower = t.text.toLowerCase();
+                    return taskLower.includes(lower) || lower.includes(taskLower);
+                });
+                if (!match) {
+                    console.log('[markCompleted] No match found');
+                    return null;
+                }
+                console.log('[markCompleted] Matched:', match.text);
+                match.completed = true;
+                saveTasks();
+                renderTasks();
+                return match.text;
+            }
+
+            // ─── Delete Task by Text (voice command) ─────────────────────────────
+            // Bidirectional partial match: task contains input OR input contains task.
+            function deleteTaskByText(searchText) {
+                const lower = searchText.toLowerCase().trim();
+                console.log('[deleteTaskByText] Looking for:', lower);
+                const match = tasks.find(t => {
+                    const taskLower = t.text.toLowerCase();
+                    return taskLower.includes(lower) || lower.includes(taskLower);
+                });
+                if (!match) {
+                    console.log('[deleteTaskByText] No match found');
+                    return null;
+                }
+                console.log('[deleteTaskByText] Matched:', match.text);
+                tasks = tasks.filter(t => t.id !== match.id);
+                saveTasks();
+                renderTasks();
+                return match.text;
+            }
+
+            // ─── Delete Task by ID (button click) ───────────────────────────────
+            window.deleteTask = function(id) {
+                tasks = tasks.filter(task => task.id !== id);
+                saveTasks();
+                renderTasks();
+            }
+
+            // Save to LocalStorage
+            function saveTasks() {
+                localStorage.setItem('voiceTasks', JSON.stringify(tasks));
+            }
+
+            // Render Task List
+            function renderTasks() {
+                taskList.innerHTML = '';
+
+                if (tasks.length === 0) {
+                    const emptyState = document.createElement('li');
+                    emptyState.className = 'empty-state';
+                    emptyState.textContent = 'Your list is empty. Try adding a task via voice!';
+                    taskList.appendChild(emptyState);
+                    return;
+                }
+
+                tasks.forEach(task => {
+                    const li = document.createElement('li');
+                    // Apply 'completed' class if task is marked done
+                    li.className = task.completed ? 'task-item completed' : 'task-item';
+
+                    const span = document.createElement('span');
+                    span.className = 'task-text';
+                    span.textContent = task.text;
+
+                    const btn = document.createElement('button');
+                    btn.className = 'delete-btn';
+                    btn.innerHTML = '&times;';
+                    btn.title = 'Delete task';
+                    btn.onclick = () => deleteTask(task.id);
+
+                    li.appendChild(span);
+                    li.appendChild(btn);
+                    taskList.appendChild(li);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
